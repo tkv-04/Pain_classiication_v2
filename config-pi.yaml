@@ -1,0 +1,69 @@
+# ============================================================
+# Pain Classification System — Pi 5 Configuration
+# ============================================================
+# Copy this file to config.yaml on the Raspberry Pi
+
+# --- Camera Settings ---
+camera:
+  source: "auto"            # Auto-detects PiCamera or webcam
+  device_id: 0
+  width: 640
+  height: 480
+  fps: 15                   # Lower FPS for Pi performance
+
+# --- Face Detection (MediaPipe) ---
+face_detection:
+  min_detection_confidence: 0.5
+  min_tracking_confidence: 0.5
+  max_num_faces: 1
+
+# --- Pain Classification ---
+classification:
+  mode: "ml"                # Use trained model
+  model_path: "models/saved/pain_model.tflite"
+  
+  # Pain level thresholds (PSPI score ranges)
+  thresholds:
+    no_pain: [0, 0.5]
+    mild: [0.5, 3.0]
+    moderate: [3.0, 6.0]
+    severe: [6.0, 16.0]
+  
+  # Temporal smoothing
+  smoothing:
+    enabled: true
+    window_size: 5
+    min_confidence: 0.3
+
+# --- Dashboard ---
+dashboard:
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  secret_key: "pain-classification-2026"
+  
+  alerts:
+    enabled: true
+    severe_threshold: 3
+    sustained_seconds: 5
+
+# --- Logging ---
+logging:
+  level: "INFO"
+  save_predictions: true
+  predictions_dir: "logs/predictions"
+  save_frames: false
+  frames_dir: "logs/frames"
+
+# --- Pain Labels ---
+labels:
+  0: "No Pain"
+  1: "Mild Pain"
+  2: "Moderate Pain"
+  3: "Severe Pain"
+
+colors:
+  0: "#22c55e"
+  1: "#eab308"
+  2: "#f97316"
+  3: "#ef4444"

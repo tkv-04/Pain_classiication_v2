@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pain Classification Dashboard — Premana Healthcare</title>
+    <meta name="description" content="Real-time facial expression-based pain classification system">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header" id="main-header">
+        <div class="header-left">
+            <div class="logo">
+                <div class="logo-icon">🧠</div>
+                <div class="logo-text">
+                    <h1>PainVision</h1>
+                    <span class="logo-subtitle">Premana Healthcare</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-center">
+            <div class="status-badges">
+                <div class="badge" id="badge-connection">
+                    <span class="badge-dot"></span>
+                    <span class="badge-text">Disconnected</span>
+                </div>
+                <div class="badge" id="badge-camera">
+                    <span class="badge-dot"></span>
+                    <span class="badge-text">Camera Off</span>
+                </div>
+                <div class="badge" id="badge-mode">
+                    <span class="badge-dot mode-dot"></span>
+                    <span class="badge-text">Rule-Based</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="session-timer" id="session-timer">00:00:00</div>
+            <button class="btn btn-icon" id="btn-settings" title="Settings">⚙️</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Left: Video Feed -->
+        <section class="video-section" id="video-section">
+            <div class="video-container">
+                <div class="video-wrapper">
+                    <img id="video-feed" class="video-feed" alt="Camera Feed">
+                    <div class="video-overlay" id="video-overlay">
+                        <div class="overlay-message">
+                            <span class="overlay-icon">📷</span>
+                            <p>Click <strong>Start</strong> to begin monitoring</p>
+                        </div>
+                    </div>
+                    <!-- Calibration overlay -->
+                    <div class="calibration-overlay" id="calibration-overlay" style="display:none;">
+                        <div class="calibration-message">
+                            <div class="spinner"></div>
+                            <p>Calibrating...</p>
+                            <span>Please look naturally at the camera</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Controls -->
+                <div class="video-controls">
+                    <button class="btn btn-primary btn-lg" id="btn-start">
+                        <span class="btn-icon-left">▶</span> Start
+                    </button>
+                    <button class="btn btn-danger btn-lg" id="btn-stop" disabled>
+                        <span class="btn-icon-left">⏹</span> Stop
+                    </button>
+                    <button class="btn btn-secondary" id="btn-reset" title="Reset Calibration">
+                        🔄 Reset
+                    </button>
+                    <div class="control-spacer"></div>
+                    <div class="fps-display" id="fps-display">
+                        <span class="fps-label">FPS</span>
+                        <span class="fps-value" id="fps-value">0</span>
+                    </div>
+                    <div class="latency-display" id="latency-display">
+                        <span class="latency-label">Latency</span>
+                        <span class="latency-value" id="latency-value">0ms</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Pain Info & Charts -->
+        <aside class="info-section" id="info-section">
+            <!-- Pain Level Card -->
+            <div class="card pain-card" id="pain-card">
+                <div class="card-header">
+                    <h2>Pain Level</h2>
+                    <span class="card-badge" id="pain-confidence">0%</span>
+                </div>
+                <div class="pain-display">
+                    <div class="pain-gauge" id="pain-gauge">
+                        <div class="gauge-fill" id="gauge-fill"></div>
+                        <div class="gauge-marker" id="gauge-marker"></div>
+                    </div>
+                    <div class="pain-info">
+                        <span class="pain-level-text" id="pain-level-text">No Pain</span>
+                        <span class="pain-pspi" id="pain-pspi">PSPI: 0.0</span>
+                    </div>
+                </div>
+                <!-- Pain level indicators -->
+                <div class="pain-levels">
+                    <div class="pain-level-item active" id="level-0" data-level="0">
+                        <div class="level-dot" style="background:#22c55e"></div>
+                        <span>None</span>
+                    </div>
+                    <div class="pain-level-item" id="level-1" data-level="1">
+                        <div class="level-dot" style="background:#eab308"></div>
+                        <span>Mild</span>
+                    </div>
+                    <div class="pain-level-item" id="level-2" data-level="2">
+                        <div class="level-dot" style="background:#f97316"></div>
+                        <span>Moderate</span>
+                    </div>
+                    <div class="pain-level-item" id="level-3" data-level="3">
+                        <div class="level-dot" style="background:#ef4444"></div>
+                        <span>Severe</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Units Card -->
+            <div class="card au-card" id="au-card">
+                <div class="card-header">
+                    <h2>Action Units</h2>
+                    <span class="card-badge au-badge">FACS</span>
+                </div>
+                <div class="au-bars" id="au-bars">
+                    <div class="au-bar-item" data-au="AU4">
+                        <span class="au-label">AU4 <small>Brow Lowerer</small></span>
+                        <div class="au-bar-track">
+                            <div class="au-bar-fill" id="au4-fill"></div>
+                        </div>
+                        <span class="au-value" id="au4-value">0.0</span>
+                    </div>
+                    <div class="au-bar-item" data-au="AU6">
+                        <span class="au-label">AU6 <small>Cheek Raiser</small></span>
+                        <div class="au-bar-track">
+                            <div class="au-bar-fill" id="au6-fill"></div>
+                        </div>
+                        <span class="au-value" id="au6-value">0.0</span>
+                    </div>
+                    <div class="au-bar-item" data-au="AU7">
+                        <span class="au-label">AU7 <small>Lid Tightener</small></span>
+                        <div class="au-bar-track">
+                            <div class="au-bar-fill" id="au7-fill"></div>
+                        </div>
+                        <span class="au-value" id="au7-value">0.0</span>
+                    </div>
+                    <div class="au-bar-item" data-au="AU9">
+                        <span class="au-label">AU9 <small>Nose Wrinkler</small></span>
+                        <div class="au-bar-track">
+                            <div class="au-bar-fill" id="au9-fill"></div>
+                        </div>
+                        <span class="au-value" id="au9-value">0.0</span>
+                    </div>
+                    <div class="au-bar-item" data-au="AU10">
+                        <span class="au-label">AU10 <small>Lip Raiser</small></span>
+                        <div class="au-bar-track">
+                            <div class="au-bar-fill" id="au10-fill"></div>
+                        </div>
+                        <span class="au-value" id="au10-value">0.0</span>
+                    </div>
+                    <div class="au-bar-item" data-au="AU43">
+                        <span class="au-label">AU43 <small>Eyes Closed</small></span>
+                        <div class="au-bar-track">
+                            <div class="au-bar-fill" id="au43-fill"></div>
+                        </div>
+                        <span class="au-value" id="au43-value">0.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pain History Chart -->
+            <div class="card chart-card" id="chart-card">
+                <div class="card-header">
+                    <h2>Pain History</h2>
+                    <div class="chart-controls">
+                        <button class="btn btn-sm" id="btn-clear-history">Clear</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="pain-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Session Stats -->
+            <div class="card stats-card" id="stats-card">
+                <div class="card-header">
+                    <h2>Session Stats</h2>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-value" id="stat-avg-pain">0.0</span>
+                        <span class="stat-label">Avg PSPI</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="stat-max-pain">0.0</span>
+                        <span class="stat-label">Max PSPI</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="stat-pain-time">0%</span>
+                        <span class="stat-label">Pain Time</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="stat-frames">0</span>
+                        <span class="stat-label">Frames</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Alert Toast -->
+    <div class="alert-toast" id="alert-toast" style="display:none;">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-content">
+            <strong>Pain Alert</strong>
+            <p id="alert-message">Sustained severe pain detected</p>
+        </div>
+        <button class="alert-dismiss" id="alert-dismiss">✕</button>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

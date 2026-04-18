@@ -1,0 +1,28 @@
+{
+  "experiment": "exp_20260412_003330",
+  "architecture": "mobilenet_v2",
+  "best_epoch": 47,
+  "best_val_f1": 0.8319079342054491,
+  "total_epochs": 50,
+  "args": {
+    "data_dir": "data/processed",
+    "batch_size": 32,
+    "image_size": 224,
+    "num_workers": 4,
+    "arch": "mobilenet_v2",
+    "pretrained": true,
+    "dropout": 0.3,
+    "freeze_backbone": false,
+    "epochs": 50,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "scheduler": "cosine",
+    "patience": 10,
+    "use_class_weights": true,
+    "unfreeze_epoch": 5,
+    "output_dir": "models/saved",
+    "experiment_name": null,
+    "config": "config.yaml"
+  },
+  "device": "cuda"
+}

@@ -1,0 +1,110 @@
+# ============================================================
+# Pain Classification System — Configuration
+# ============================================================
+
+# --- Camera Settings ---
+camera:
+  source: "webcam"        # "webcam" or "picamera"
+  device_id: 0            # Webcam device index
+  width: 640
+  height: 480
+  fps: 30
+
+# --- Face Detection (MediaPipe) ---
+face_detection:
+  min_detection_confidence: 0.5
+  min_tracking_confidence: 0.5
+  max_num_faces: 1
+  refine_landmarks: true
+
+# --- Pain Classification ---
+classification:
+  mode: "ml"                # "rule_based" or "ml"
+  model_path: "models/saved/pain_model.onnx"
+  
+  # Pain level thresholds (PSPI score ranges)
+  thresholds:
+    no_pain: [0, 0.5]
+    mild: [0.5, 3.0]
+    moderate: [3.0, 6.0]
+    severe: [6.0, 16.0]
+  
+  # Temporal smoothing (reduces flickering)
+  smoothing:
+    enabled: true
+    window_size: 5         # Number of frames to average
+    min_confidence: 0.3
+
+# --- Model Training ---
+training:
+  # Data
+  data_dir: "data/processed"
+  batch_size: 32
+  num_workers: 4
+  image_size: 224
+  
+  # Model
+  architecture: "mobilenet_v2"    # "mobilenet_v2", "mobilenet_v3_small", "efficientnet_lite"
+  pretrained: true
+  num_classes: 4
+  dropout: 0.3
+  
+  # Optimizer
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  scheduler: "cosine"            # "cosine", "step", "plateau"
+  
+  # Training
+  epochs: 50
+  early_stopping_patience: 10
+  
+  # Class weights (pain datasets are imbalanced)
+  use_class_weights: true
+  
+  # Augmentation
+  augmentation:
+    horizontal_flip: true
+    rotation_range: 15
+    brightness_range: 0.2
+    contrast_range: 0.2
+    scale_range: [0.9, 1.1]
+
+# --- Model Export ---
+export:
+  onnx_path: "models/saved/pain_model.onnx"
+  tflite_path: "models/saved/pain_model.tflite"
+  quantize: true                 # INT8 quantization for Pi
+
+# --- Dashboard ---
+dashboard:
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  secret_key: "pain-classification-2026"
+  
+  # Alert settings
+  alerts:
+    enabled: true
+    severe_threshold: 3           # Pain level that triggers alert
+    sustained_seconds: 5          # How long pain must be sustained
+
+# --- Logging ---
+logging:
+  level: "INFO"
+  save_predictions: true
+  predictions_dir: "logs/predictions"
+  save_frames: false              # Save frames with high pain (for review)
+  frames_dir: "logs/frames"
+
+# --- Pain Labels ---
+labels:
+  0: "No Pain"
+  1: "Mild Pain"
+  2: "Moderate Pain"
+  3: "Severe Pain"
+
+colors:
+  0: "#22c55e"    # Green
+  1: "#eab308"    # Yellow
+  2: "#f97316"    # Orange
+  3: "#ef4444"    # Red
